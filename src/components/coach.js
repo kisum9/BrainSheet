@@ -44,6 +44,20 @@ function scoreNote(row, stage) {
   return '<p class="coach-score">'+esc(note.join(' · '))+due+'</p>'
 }
 
+function pager(state, q) {
+  const list = state.questions
+  const index = list.findIndex(item => item.id === q?.id)
+  if (index < 0) return ''
+  const prev = index > 0
+    ? '<button data-coach="question" class="coach-prev" data-value="'+esc(list[index-1].id)+'">'+icon('back')+'上一题</button>'
+    : ''
+  const next = index < list.length - 1
+    ? '<button data-coach="question" class="coach-next" data-value="'+esc(list[index+1].id)+'">下一题'+icon('back')+'</button>'
+    : ''
+  const position = '<span class="coach-pager-pos">第 '+(index+1)+' / '+list.length+' 题</span>'
+  return prev || next ? '<div class="coach-actions coach-pager">'+prev+position+next+'</div>' : ''
+}
+
 function actions(state, q) {
   if (!q.submitted) {
     const hint = q.canHint ? '<button data-coach="hint">'+icon('logic')+'P'+(q.maxHint+1)+' · '+hints[q.maxHint]+'</button>' : ''
@@ -51,14 +65,10 @@ function actions(state, q) {
       '<div class="coach-actions">'+hint+'<button data-coach="submit"'+(q.selected ? '' : ' disabled')+'>提交答案</button></div>'
   }
   const row = state.profile?.rows?.find(r => r.topicId === q.topicId)
-  const next = state.questions.find(item => !item.submitted && item.stage === 'retest') ??
-    state.questions.find(item => !item.submitted)
-  const nextLabel = next && next.stage !== q.stage ? '进入'+stages[next.stage] : '下一题'
   return '<div class="coach-review" tabindex="-1"><h3 class="coach-result">'+(labels[q.result?.status] ?? '已提交')+
     '<small>'+date(q.submittedAt)+'</small></h3>'+scoreNote(row,q.stage)+
     (q.result?.feedback ? '<p class="coach-feedback"></p>' : '')+'<p class="coach-solution"></p>'+
-    (next ? '<div class="coach-actions"><button data-coach="question" class="coach-next" data-value="'+esc(next.id)+'">'+nextLabel+
-      icon('back')+'</button></div>' : '')+'</div>'
+    pager(state,q)+'</div>'
 }
 
 function exercise(state, q) {

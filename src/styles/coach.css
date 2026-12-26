@@ -131,6 +131,20 @@
 .coach-next svg {
   transform:rotate(180deg);
 }
+.coach-pager .coach-prev {
+  background:none;
+  color:var(--mint);
+  border:1px solid var(--mint);
+  padding:10px 22px;
+}
+.coach-pager .coach-prev:hover:enabled {
+  background:#123936;
+}
+.coach-pager-pos {
+  margin-inline:auto;
+  color:#c5d8ec;
+  font-size:.9rem;
+}
 .coach-actions [data-coach="hint"] {
   padding-inline:0;
   margin-right:auto;

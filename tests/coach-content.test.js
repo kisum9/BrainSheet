@@ -72,3 +72,40 @@ test('离线页内嵌正式题库，不依赖原始题表', () => {
   assert.deepEqual(catalog.exercises,exercises)
   assert.doesNotMatch(html,/exercise-source\.json|coach-mvp\.csv/)
 })
+
+test('已提交题按当前可访问题目顺序提供上一题与下一题翻页', async () => {
+  const { paintCoach } = await import('#app/components/coach')
+  const root = { dataset:{}, innerHTML:'', querySelector:() => ({textContent:''}), closest:() => null }
+  const count = { hidden:false, textContent:'' }
+  globalThis.document = {
+    activeElement:null,
+    getElementById:id => id === 'coach-body' ? root : count
+  }
+  try {
+    const questions = [
+      {id:'q1',stage:'initial',title:'对称性',submitted:true},
+      {id:'q2',stage:'initial',title:'反对称性',submitted:true},
+      {id:'q3',stage:'initial',title:'传递性',submitted:false}
+    ]
+    const makeState = id => ({
+      busy:false, error:'', offline:false, total:9, questions, pending:[], profile:{rows:[]},
+      question:{id,stage:'initial',title:'反对称性',relation:'{}',submitted:true,maxHint:0,
+        submittedAt:1000,options:[{id:'A',text:'满足'}],selected:'A',
+        result:{status:'wrong',feedback:'错因'},solution:'解析'}
+    })
+    paintCoach(makeState('q1'))
+    assert.doesNotMatch(root.innerHTML,/coach-prev/)
+    assert.match(root.innerHTML,/coach-pager-pos">第 1 \/ 3 题</)
+    assert.match(root.innerHTML,/class="coach-next" data-value="q2"/)
+    paintCoach(makeState('q2'))
+    assert.match(root.innerHTML,/class="coach-prev" data-value="q1"/)
+    assert.match(root.innerHTML,/coach-pager-pos">第 2 \/ 3 题</)
+    assert.match(root.innerHTML,/class="coach-next" data-value="q3"/)
+    paintCoach(makeState('q3'))
+    assert.match(root.innerHTML,/class="coach-prev" data-value="q2"/)
+    assert.match(root.innerHTML,/coach-pager-pos">第 3 \/ 3 题</)
+    assert.doesNotMatch(root.innerHTML,/coach-next/)
+  } finally {
+    delete globalThis.document
+  }
+})
