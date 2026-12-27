@@ -3,7 +3,7 @@ import { loadSaved, persist, loadRecite, persistRecite } from '#app/core/storage
 import { createBoard } from '#app/core/board'
 import { mountPractice } from '#app/components/practice'
 import { pendingPanel } from '#app/components/recommendations'
-import { chapterProgress, chapterProgressGuide, chapterCount, guidePage as guideView } from '#app/components/profile'
+import { chapterProgress, chapterProgressGuide, guidePage as guideView } from '#app/components/profile'
 import { createRecite } from '#app/core/recite'
 import { answer } from '#app/ai/answer'
 import { icon } from '#app/components/icons'
@@ -45,14 +45,10 @@ export function mount(data, services = {}) {
   const ask = (id,q) => answer(db,id,q)
 
   const practiceData = embeddedJson('practice-data')
-  // 章节沿用能力训练使用的考纲章节，题库没有题目的章节也保留（显示 0 题）。
-  const coachChapters = [...new Map(db.syllabusCards.map(t => [t.code.slice(0,2),t.section])).entries()]
-    .sort((a,b) => a[0].localeCompare(b[0]))
-    .map(([code,title]) => ({ code, title }))
   const guideDialog = get('guide-dialog')
   let guidePageIndex = 0
   let plan
-  let progressData = { questions:practiceData ?? [], records:{}, chapters:coachChapters }
+  let progressData = { questions:practiceData ?? [], records:{} }
   let expanded = false
   let progressExpanded = false
   function paintGuide(page = guidePageIndex) {
@@ -67,15 +63,13 @@ export function mount(data, services = {}) {
     const panel = get('recommend')
     const profilePanel = get('profile')
     const progressHeight = profilePanel.querySelector('.profile-chart')?.getBoundingClientRect().height
-    const chapters = chapterCount(progressData)
-    profilePanel.innerHTML = chapterProgress(progressData,progressExpanded ? chapters : 3)
+    profilePanel.innerHTML = chapterProgress(progressData,progressExpanded ? 9 : 3)
     profilePanel.classList.toggle('expanded',progressExpanded)
     if (progressExpanded && progressHeight !== undefined) {
       profilePanel.querySelector('.profile-chart').style.height = progressHeight + 'px'
     }
     const progressToggle = get('profile-toggle')
-    progressToggle.hidden = !chapters
-    progressToggle.textContent = progressExpanded ? '收起' : '查看全部 ' + chapters + ' 章'
+    progressToggle.textContent = progressExpanded ? '收起' : '查看全部 9 章'
     progressToggle.setAttribute('aria-expanded',progressExpanded)
     get('progress-guide').innerHTML = chapterProgressGuide(db,progressData)
     if (guideDialog.open) paintGuide()
@@ -107,7 +101,7 @@ export function mount(data, services = {}) {
   get('guide-next').onclick = () => paintGuide(guidePageIndex + 1)
   const practice = mountPractice(get('practice'),practiceData,db,(next,total,detail) => {
     plan = next
-    if (detail) progressData = { ...detail, chapters:coachChapters }
+    if (detail) progressData = detail
     const count = get('coach-count')
     count.hidden = !total.count
     count.textContent = total.count+'/'+total.size

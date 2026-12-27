@@ -1,18 +1,17 @@
 import { trainingTasks } from '#app/content/training'
 import { escapeHtml as esc } from '#app/components/html'
 
-// 章节来自能力训练使用的考纲章节（10 章），题库题目按考纲编号归档。
+// 章节顺序固定为产品目录顺序，总量来自题库实际题目。
 const chapterIds = {
-  '01':'propositional',
-  '02':'predicate',
-  '03':'relations',
-  '04':'graph-basics',
-  '05':'trees',
-  '06':'algebra',
-  '07':'combinatorics',
-  '08':'recurrence',
-  '09':'inclusion',
-  '10':'polya'
+  '图论基础':'graph-basics',
+  '代数系统':'algebra',
+  '命题逻辑':'propositional',
+  '集合与关系':'relations',
+  '树与平面图':'trees',
+  '排列组合':'combinatorics',
+  '谓词逻辑':'predicate',
+  '母函数与递推':'recurrence',
+  '容斥与计数':'inclusion'
 }
 const statusMeta = {
   passed:{ label:'独立通过', color:'绿色' },
@@ -30,45 +29,29 @@ function chapterStatus(statuses) {
   return 'passed'
 }
 
-function chapterList(progress) {
+function chapterRows(progress) {
   const questions = progress?.questions ?? []
   const records = progress?.records ?? {}
-  const chapters = progress?.chapters?.length
-    ? progress.chapters
-    : [...new Set(questions.map(q => q.module))].map(title => ({ code:null, title }))
-  const rows = chapters.map(({ code, title }) => ({
-    id:chapterIds[code] ?? chapterIds[title] ?? code ?? title,
-    code, title, total:0, done:0, statuses:[]
-  }))
-  const byCode = new Map(rows.filter(r => r.code).map(r => [r.code,r]))
-  const rowOf = q => byCode.get(String(q.syllabusId ?? '').slice(0,2)) ?? rows.find(r => r.title === q.module)
-  for (const q of questions) {
-    const row = rowOf(q)
+  const rows = new Map(Object.entries(chapterIds).map(([title,id]) =>
+    [id,{ id, title, total:0, done:0, statuses:[] }]))
+  const tasks = progress?.tasks ?? trainingTasks(questions,records)
+  for (const task of new Set(tasks.values())) {
+    const row = rows.get(chapterIds[task.module])
     if (!row) continue
     row.total++
-    const record = records[q.id]
-    if (record?.first?.submittedAt != null || record?.rating) row.done++
+    if (task.done) row.done++
+    if (task.status!=='untested') row.statuses.push(task.status)
   }
-  for (const task of tasks(questions)) {
-    const row = rowOf(task.questions[0])
-    if (!row) continue
-    const status = taskStatus(task, records)
-    if (status !== 'untested') row.statuses.push(status)
-  }
-  return rows.map(row => ({
+  return [...rows.values()].map(row => ({
     ...row,
     percent:row.total ? round(row.done / row.total * 100) : 0,
     status:chapterStatus(row.statuses)
   }))
 }
 
-export function chapterCount(progress) {
-  return chapterList(progress).length
-}
-
-// 完成量按已提交的题目计，未作答的题不加进度。
-export function chapterProgress(progress, limit = 3) {
-  const rows = chapterList(progress)
+// 完成量只统计真实提交的训练任务；复测和变式不会重复增加初测进度。
+export function chapterProgress(progress, limit = 9) {
+  const rows = chapterRows(progress)
   const done = rows.reduce((sum,row) => sum + row.done,0)
   const total = rows.reduce((sum,row) => sum + row.total,0)
   const questions = progress?.questions ?? []
@@ -86,8 +69,9 @@ export function chapterProgress(progress, limit = 3) {
     '<div class="profile-value"><span class="profile-label">学习进度</span>' +
     '<b>' + row.done + '</b><span>/ ' + row.total + '</span></div></div></article>'
   ).join('')
-  return '<div class="profile-summary"><strong>已完成 ' + done + ' 题</strong>' +
-    '<span>共 ' + total + ' 题 · 首次提交后计入进度</span></div>' +
+  return '<div class="profile-summary"><strong>客观任务 ' + done + ' / ' + total + '</strong>' +
+    '<span>' + (initial.length ? '初测 ' + diagnosed + ' / ' + initial.length : '自由练习') +
+    (rated ? ' · 已自评 ' + rated + ' 题' : '') + '</span></div>' +
     '<div class="profile-chart" id="profile-chart" aria-label="章节学习进度">' + topics + '</div>' +
     '<button class="profile-entry" data-coach="open"' + (start ? ' data-stage="initial"' : '') + '>' +
     (start ? '开始初测' : done ? '继续训练' : '开始训练') + '</button>'
