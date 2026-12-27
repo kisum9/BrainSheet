@@ -9,7 +9,7 @@
 | 字段 | 类型和约束 | 用途 |
 | --- | --- | --- |
 | chapters | {id,name}[] | 决定章节顺序及 data/knowledge/ 文件名 |
-| opening / defaultPair | 长度 6 的唯一 ID 数组、有效配对 ID | 决定首次展示顺序和侧栏内容 |
+| opening / defaultPair | 长度 6 的唯一 ID 数组、有效配对 ID | 基础卡目录的初始顺序和默认辨析 |
 | topics[].id / legacyId | 以小写字母开头的英文、数字和短横线 ID，旧编号为唯一非负整数或 null | 客户端关联、V1 收藏兼容 |
 | chapter / title | 有效章节 ID、唯一非空标题 | 筛选与问句指代 |
 | definition / formula / explanation / example / pitfall | 五个非空字符串 | 定义、公式或图注、理解思路、例子、易错点 |
@@ -36,13 +36,13 @@ node --input-type=module -e "import {loadData} from './scripts/data.mjs'; import
 
 ## 2　核心与渲染（A 与 B）
 
-`createBoard(db, saved = new Set(), rng = Math.random)` 创建单个控制器，rng 的取值范围为 [0,1)。state 由核心持有，组件只读。mode 为 board、pairs、saved 之一。chapter 为 null 或章节 ID。summary 为 null 或当前专题 ID。pair 是当前辨析 ID。saved 是 Set。pool 和 visible 分别为候选队列和展示列表。看板只手动换批，每秒仅更新顶部时钟。
+`createBoard(db, saved = new Set(), rng = Math.random)` 创建单个控制器，rng 的取值范围为 [0,1)。state 由核心持有，组件只读。mode 为 board、pairs、saved 之一。chapter 为 null 或章节 ID。summary 为 null 或当前专题 ID。pair 是当前辨析 ID。saved 是 Set。pool 和 visible 分别为候选队列和展示列表。看板只手动换批，每秒仅更新顶部时钟。每批数量取自 db.opening.length。createOverviewCatalog 生成的考纲速览每批 9 张，基础卡目录仍保留原 6 张配置。
 
 | 操作 | 调用 | 结果 |
 | --- | --- | --- |
 | 顶栏和章节 | select(mode, chapter = null, pair = null) | 知识看板选章时 showAll 为 true，visible 按章内 topics 顺序展示全部考点。选择全部时 showAll 为 false，恢复初始速览。失配的模式、章节或配对抛错 |
 | 手动换批 | rotate(true)、rotate() | 前者打乱当前屏外卡片并优先选取，后者按队列顺序将首批移至队尾。仅 board 且 chapter 为 null 的速览模式生效 |
-| 查看全部知识点 | toggleAll() | 仅 board 且 chapter 为 null 时可切换 showAll。展开时 visible 按 chapters 和章内 topics 顺序列出全部匹配 ID，保留 pool。收起后取原队列前六张。离开 board 清除 showAll |
+| 查看全部知识点 | toggleAll() | 仅 board 且 chapter 为 null 时可切换 showAll。展开时 visible 按 chapters 和章内 topics 顺序列出全部匹配 ID，保留 pool。收起后恢复原队列中的整批卡片。离开 board 清除 showAll |
 | 综合归纳 | setSummary(id)、setSummary(null)、paintStudy(db,state) | 从收藏进入所属章节，章内进入或返回仅切换主区，保留列表与侧栏。切换章节或模式清除 summary |
 | 收藏 | toggleSaved(id)、persist(state.saved) | 切换内存状态后写存储，写入失败返回 false，不撤销当前选择 |
 | 侧栏 | nextPair() | 只切换当前章节内的辨析，不影响卡片 |
@@ -82,11 +82,13 @@ const result = answer(db, 'antisymmetry', 'R={(1,2),(2,1)}')
 
 ## 5　考纲练习
 
+看板侧栏“复习计划”默认显示前 5 项，展开后可滚动查看全部，收起恢复 5 项。“学习情况”默认显示前 8 个考点，“查看所有考点”弹窗每页 10 项。下方的“章节学习进度”默认显示 3 章，可展开查看考纲全部 10 章，保留没有训练题的章节。
+
 `syllabusPlan(cards,items,records,now,topicRows,tasks)` 按 knowledgeId 将题目归入唯一主卡，返回每卡的待训练数 pending、总数 total、优先级 priority 和可选的目标 questionId。各卡的 pending 之和等于全库“待训练”筛选量。尚未解锁的题包含在待训练数内，但不会推荐立即作答。到期或画像分低于 60 为高，有变式或待测为中，其余可练项为低。仅余预约或未解锁题显示待开放，已清空或无题时显示横线。
 
 首页传入 practiceOverview 的 rows 和共享的 trainingTasks 结果。题目的 knowledgeId 确定主考纲卡，topicIds 与独立考频文件中的基础卡 ID 取交集。每个关联标签按五年模拟题数计算 F（该点合计除以全库最高合计再乘 100），已测权重为 F × (1 − 掌握度 / 100)。一题取最高权重，不叠加标签。未测、缺频次或全库最高为 0 时权重为空。保留到期复习和已解锁变式的选题顺序，再优先推荐有权重的薄弱练习。卡片先按训练等级排序，同级按目标题权重、模拟题数、待训练数降序，最后按考纲编号升序。悬停可核对来源，sourceId、mockTotal、weight 表示标签、五年模拟题数和权重。缺少 topicRows 的调用只使用进度。
 
-章节进度区分已提交的客观任务、初测和主观自评。客观题先合并路径，再把与路径有相同 sameTaskId 的自由题合并到该路径。完整版 598 道客观题共 508 项任务，其中初测 33 题。跳过和仅查看资料不增加任务完成量。跨卡路径归入初测所属章节，所有涉及的考纲卡共享同一份任务证据。仅有自评的考点标为已自评，仍待客观验证。考点学习情况只列有训练题的考点。
+章节进度按题号统计完成量，客观题按首次提交、主观题按自评计入。另列去重后的客观任务、初测和主观自评。客观题先合并路径，再把与路径有相同 sameTaskId 的自由题合并到该路径。完整版 598 道客观题共 508 项任务，其中初测 33 题。跳过和仅查看资料不增加任务完成量。跨卡路径的任务状态归入初测所属章节，所有涉及的考纲卡共享同一份任务证据。仅有自评的考点标为已自评，仍待客观验证。学习情况只列有训练题的考点。
 
 看板跳转时，有目标题则打开该考点的待训练列表，无目标题则进入对应考纲卡。卡片与考点菜单按 code 联动，切换章节按考纲编号前两位筛选。
 

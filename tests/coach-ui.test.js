@@ -83,9 +83,9 @@ test('章节随能力训练章节变化，题库没有题目的章节显示 0 �
   assert.doesNotMatch(html,/图论/)
 })
 
-test('说明卡默认展示四个考点，状态来自训练记录', () => {
+test('学习情况默认展示八个考点，状态来自训练记录', () => {
   const html = chapterProgressGuide(db,progress({}))
-  assert.equal((html.match(/class="status-guide-row"/g) ?? []).length,4)
+  assert.equal((html.match(/class="status-guide-row"/g) ?? []).length,8)
   assert.equal(guideTopics(db,progress({})).length,51)
   assert.match(html,/<span>类型<\/span><span>状态<\/span><span>学习么<\/span>/)
   assert.doesNotMatch(html,/颜色|灰色|绿色|黄色|红色/)

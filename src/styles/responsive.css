@@ -68,7 +68,7 @@ aside {
   grid-template-columns:1fr 1fr;
   align-items:start;
 }
-.compare {
+.profile,.compare {
   grid-column:1/-1;
 }
 .bar {

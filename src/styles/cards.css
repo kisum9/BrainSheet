@@ -9,8 +9,8 @@
 #grid.all-topics {
   grid-auto-rows:auto;
 }
-/* 章节筛选后只剩一行辨析卡，避免网格随侧栏高度拉伸。 */
-#grid:has(> .pairtile) {
+/* 知识卡和辨析卡按自身内容排布，避免随侧栏高度拉伸。 */
+#grid:has(> .pairtile, .course-code) {
   flex:none;
 }
 .chapter-heading {

@@ -148,12 +148,13 @@ export function createOverviewCatalog(base) {
   const courseById = new Map(topics.map(t=>[t.id,t]))
   const byId = new Map([...base.byId,...courseById])
   const ids = topics.map(t=>t.id)
-  const opening = ['03-01','01-01','04-01','02-03','05-01','07-02'].map(code=>'syllabus-'+code)
+  const opening = ['03-01','01-01','04-01','02-03','05-01','07-02','06-01','08-01','09-01']
+    .map(code=>'syllabus-'+code)
   const queue = [...new Set([...opening.filter(id=>courseById.has(id)),...ids])]
   const summaries = new Map([...base.summaries].map(([id,g])=>[id,
     g.chapter==='relations' ? {...g,chapter:'03'} : g]))
   const entries = new Map([...base.entries,...courseById,...summaries])
   return {...base, groups,chapters,topics,byId,entries,courseById,summaries,ids:queue,
-    opening:queue.slice(0,6),basicChapters:base.chapters,
+    opening:queue.slice(0,opening.length),basicChapters:base.chapters,
     pairsFor:chapter=>base.pairsFor(base.groups.has(chapter)?chapter:null)}
 }

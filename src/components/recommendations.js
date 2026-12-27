@@ -1,7 +1,7 @@
 import { escapeHtml as esc } from '#app/components/html'
 
 // 加载进度前仍可进入对应考纲卡，题数不填虚构的零。
-export function pendingPanel(cards, plan, limit=3, byId) {
+export function pendingPanel(cards, plan, limit=5, byId) {
   const entries=plan ?? cards.map(card=>({card,action:'看考点'}))
   const list=entries.slice(0,limit).map(({card,pending,priority,questionId,action,sourceId,mockTotal,weight},index)=>{
     const meta=pending==null?'正在读取训练进度':'待训练题 '+pending+'，优先级 '+priority

@@ -1,5 +1,3 @@
-const SIZE = 6
-
 function shuffle(list, rng) {
   const copy = [...list]
   for (let i = copy.length - 1; i > 0; i--) {
@@ -23,7 +21,7 @@ export function createBoard(db, saved = new Set(), rng = Math.random) {
       const chapters = state.chapter ? [state.chapter] : db.chapters.map(ch => ch.id)
       state.visible = chapters.flatMap(ch => db.topics.filter(t => t.chapter === ch).map(t => t.id))
     } else {
-      state.visible = state.mode === 'saved' ? [...state.pool] : state.pool.slice(0, SIZE)
+      state.visible = state.mode === 'saved' ? [...state.pool] : state.pool.slice(0, db.opening.length)
     }
   }
 

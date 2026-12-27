@@ -30,12 +30,13 @@ function chapterStatus(statuses) {
   return 'passed'
 }
 
-function chapterList(progress) {
-  const questions = progress?.questions ?? []
-  const records = progress?.records ?? {}
-  const chapters = progress?.chapters?.length
-    ? progress.chapters
-    : [...new Set(questions.map(q => q.module))].map(title => ({ code:null, title }))
+function chaptersFor(progress) {
+  if (progress?.chapters?.length) return progress.chapters
+  const modules = new Set((progress?.questions ?? []).map(q => q.module))
+  return [...modules].map(title => ({ code:null, title }))
+}
+
+function chapterList(chapters, questions, records, tasks) {
   const rows = chapters.map(({ code, title }) => ({
     id:chapterIds[code] ?? chapterIds[title] ?? code ?? title,
     code, title, total:0, done:0, statuses:[]
@@ -49,11 +50,11 @@ function chapterList(progress) {
     const record = records[q.id]
     if (record?.first?.submittedAt != null || record?.rating) row.done++
   }
-  for (const task of tasks(questions)) {
-    const row = rowOf(task.questions[0])
-    if (!row) continue
-    const status = taskStatus(task, records)
-    if (status !== 'untested') row.statuses.push(status)
+  // 题量逐题累计，掌握状态按去重后的客观任务归入初测所在章节。
+  for (const task of tasks) {
+    if (task.status === 'untested') continue
+    const initial = task.questions.find(q => q.stage === 'initial')
+    rowOf(initial ?? task.questions[0])?.statuses.push(task.status)
   }
   return rows.map(row => ({
     ...row,
@@ -63,18 +64,21 @@ function chapterList(progress) {
 }
 
 export function chapterCount(progress) {
-  return chapterList(progress).length
+  return chaptersFor(progress).length
 }
 
 // 完成量按已提交的题目计，未作答的题不加进度。
 export function chapterProgress(progress, limit = 3) {
-  const rows = chapterList(progress)
+  const questions = progress?.questions ?? []
+  const records = progress?.records ?? {}
+  const byQuestion = progress?.tasks ?? trainingTasks(questions,records)
+  const tasks = [...new Set(byQuestion.values())]
+  const rows = chapterList(chaptersFor(progress),questions,records,tasks)
   const done = rows.reduce((sum,row) => sum + row.done,0)
   const total = rows.reduce((sum,row) => sum + row.total,0)
-  const questions = progress?.questions ?? []
   const initial = questions.filter(q=>q.stage==='initial')
-  const diagnosed = initial.filter(q=>progress.records[q.id]?.first?.submittedAt!=null).length
-  const rated = questions.filter(q=>q.written && progress.records[q.id]?.rating).length
+  const diagnosed = initial.filter(q=>records[q.id]?.first?.submittedAt!=null).length
+  const rated = questions.filter(q=>q.written && records[q.id]?.rating).length
   const start = initial.length && !diagnosed
   const topics = rows.slice(0,limit).map(row =>
     '<article class="profile-topic" data-chapter="' + esc(row.id) + '" data-status="' + row.status + '">' +
@@ -87,7 +91,10 @@ export function chapterProgress(progress, limit = 3) {
     '<b>' + row.done + '</b><span>/ ' + row.total + '</span></div></div></article>'
   ).join('')
   return '<div class="profile-summary"><strong>已完成 ' + done + ' 题</strong>' +
-    '<span>共 ' + total + ' 题 · 首次提交后计入进度</span></div>' +
+    '<span>共 ' + total + ' 题</span>' +
+    '<span>客观任务 ' + tasks.filter(task=>task.done).length + ' / ' + tasks.length +
+    (initial.length ? ' · 初测 ' + diagnosed + ' / ' + initial.length : '') +
+    (rated ? ' · 已自评 ' + rated + ' 题' : '') + '</span></div>' +
     '<div class="profile-chart" id="profile-chart" aria-label="章节学习进度">' + topics + '</div>' +
     '<button class="profile-entry" data-coach="open"' + (start ? ' data-stage="initial"' : '') + '>' +
     (start ? '开始初测' : done ? '继续训练' : '开始训练') + '</button>'
@@ -131,7 +138,7 @@ function guideRow(topic) {
 const guideHead = '<div class="status-guide-head"><span>类型</span><span>状态</span>' +
   '<span>学习么</span></div>'
 
-export function chapterProgressGuide(db, progress, limit = 4) {
+export function chapterProgressGuide(db, progress, limit = 8) {
   const rows = guideTopics(db,progress).slice(0,limit).map(guideRow).join('')
   return '<div class="status-guide">' + guideHead +
     (rows || '<p class="guide-empty">训练题库载入后显示考点</p>') + '</div>'

@@ -17,9 +17,25 @@
   const key = 'brainsheet-v2'
   const previous = localStorage.getItem(key)
   try {
-    check(cards().length === 6 && cards()[0] === '集合运算与幂集','首屏卡片')
-    check(one('#recommend-title').textContent === '待掌握知识点' &&
-      document.querySelectorAll('#recommend .recommend-item').length === 3,'待掌握知识点')
+    // 等训练题库和进度加载完成，再核对含主观题的完整统计。
+    await Promise.resolve()
+    for (let i=0; i<150 && !document.querySelector('#pb-search'); i++) {
+      await new Promise(resolve=>setTimeout(resolve,20))
+    }
+    check(!!document.querySelector('#pb-search'),'训练题库初始化')
+    const opening = cards()
+    check(opening.length === 9 && new Set(opening).size === 9 && opening[0] === '集合运算与幂集','速览首批九张')
+    check(one('#recommend-title').textContent === '复习计划' &&
+      document.querySelectorAll('#recommend .recommend-item').length === 5,'复习计划默认五项')
+    const sidebarInOrder = () => [...document.querySelectorAll('aside .panel')]
+      .filter(panel => panel.getClientRects().length).map(panel => panel.querySelector('h2').textContent)
+      .join(',') === '复习计划,学习情况,章节学习进度'
+    check(sidebarInOrder(),'章节学习进度排在学习情况后，易混速辨保持隐藏')
+    check(one('#profile-toggle').textContent === '查看全部 10 章' && !one('#profile-toggle').hidden,
+      '看板初始化完成后按考纲显示章节数')
+    const summary = one('#profile .profile-summary').textContent
+    check(summary.includes('共 666 题') && summary.includes('/ 508') && summary.includes('/ 33'),
+      '章节进度分别展示题量、客观任务和初测')
     const cardHeight = () => one('#grid .tile').getBoundingClientRect().height
     const beforeExpanded = cardHeight()
     click('#recommend-toggle')
@@ -27,11 +43,12 @@
       one('#recommend-toggle').getAttribute('aria-expanded') === 'true','全部待掌握')
     check(Math.abs(cardHeight() - beforeExpanded) < 1,'展开不影响知识卡高度')
     click('#recommend-toggle')
-    check(document.querySelectorAll('#recommend .recommend-item').length === 3 &&
-      one('#recommend-toggle').getAttribute('aria-expanded') === 'false','收起待掌握')
+    check(document.querySelectorAll('#recommend .recommend-item').length === 5 &&
+      one('#recommend-toggle').getAttribute('aria-expanded') === 'false','收起复习计划恢复五项')
     check(!document.querySelector('#play, #interval'),'无倒计时和自动轮换控件')
     click('#shuffle')
-    check(!cards().includes('集合运算与幂集'),'换批')
+    check(cards().length === 9 && new Set(cards()).size === 9 &&
+      cards().every(title=>!opening.includes(title)),'换批九张且与上批无重复')
     const batch=cards().join(',')
     check(one('#count').textContent==='共 72 个考点' && document.querySelectorAll('#filters [data-ch]').length===11,'速览考纲总数及章节')
     click('#all-topics')
@@ -46,6 +63,9 @@
       const titles=syllabus.filter(t=>t.code.startsWith(chapter+'-')).map(t=>t.title)
       check(titles.length && titles.join(',')===cards().join(','),'章节 '+chapter)
     }
+    click('#filters [data-ch=""]')
+    check(cards().join(',')===opening.join(','),'选回全部恢复首批九张')
+    click('#filters [data-ch="10"]')
     click('#grid [data-open="syllabus-10-02"]')
     check(one('#detail').open && one('#dialog-title').textContent.includes('Pólya'),'考纲详情')
     click('#inside [data-ai]')
@@ -56,8 +76,8 @@
     click('[data-ch="03"]')
     check(one('#count').textContent.includes('8 个考点'),'章节筛选')
     check(document.querySelectorAll('#profile .profile-topic').length === 3 &&
-      one('#profile [data-coach="open"]'),'默认三章与训练入口')
-    check(document.querySelectorAll('#progress-guide .status-guide-row').length === 4,'能力状态说明')
+      one('#profile [data-coach="open"]'),'保留默认三章与训练入口')
+    check(document.querySelectorAll('#progress-guide .status-guide-row').length === 8,'学习情况默认八项')
     check(one('#progress-guide [data-coach="topic"]').dataset.code,'考点去学习入口')
     check(!document.querySelector('#heat'),'热力图已替换为考点学习情况')
     click('#profile-toggle')
@@ -107,6 +127,7 @@
     check(before !== one('#compare').textContent,'侧栏切换')
     click('[data-ch="graphs"]')
     check(document.querySelectorAll('.pairtile').length === 2,'章节辨析')
+    check(sidebarInOrder(),'切换辨析章节后侧栏保持不变')
     click('nav [data-mode="board"]')
     check(cards()[0] === '集合运算与幂集' && !one('#control').hidden,'返回知识速览可手动换批')
     output.textContent = 'PASS ' + passed + ' 项浏览器检查'

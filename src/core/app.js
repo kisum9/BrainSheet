@@ -81,7 +81,7 @@ export function mount(data, services = {}) {
     if (guideDialog.open) paintGuide()
     const listHeight = panel.querySelector('.recommend-list')?.getBoundingClientRect().height
     const topics = db.syllabusCards
-    panel.innerHTML = pendingPanel(topics,plan,expanded ? topics.length : 3,db.byId)
+    panel.innerHTML = pendingPanel(topics,plan,expanded ? topics.length : undefined,db.byId)
     panel.classList.toggle('expanded',expanded)
     if (expanded && listHeight !== undefined) {
       panel.querySelector('.recommend-list').style.height = listHeight + 'px'

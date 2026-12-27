@@ -101,10 +101,10 @@ aside {
   align-content:start;
 }
 .profile-summary {
-  display:flex;
+  display:grid;
+  grid-template-columns:1fr auto;
   align-items:baseline;
-  justify-content:space-between;
-  gap:10px;
+  gap:4px 10px;
 }
 .profile-summary strong {
   font-size:.9rem;
@@ -113,6 +113,10 @@ aside {
   color:var(--muted);
   font-size:.72rem;
   text-align:right;
+}
+.profile-summary span:last-child {
+  grid-column:1/-1;
+  text-align:left;
 }
 .profile-chart {
   display:grid;
@@ -233,7 +237,6 @@ aside {
   background:#205457;
 }
 .guide {
-  flex:1;
   display:flex;
   flex-direction:column;
 }
