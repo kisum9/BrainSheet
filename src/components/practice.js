@@ -205,8 +205,9 @@ export function mountPractice(root, offline, db, onProfile, reviewWritten) {
     const overview = practiceOverview(items,records,db.frequency,now,tasks)
     const rated = items.filter(q=>q.written && records[q.id]?.rating)
     const count = total.count + rated.length
-    const planRows = syllabusPlan(cards,items,records,now,overview.rows,tasks)
-    onProfile(planRows,{...total,count,size:items.length},{questions:items,records,tasks})
+    // 看板进度与能力训练题量一致：客观题按提交计，主观题按自评计。
+    onProfile(syllabusPlan(cards,items,records,now),{...total,count,size:items.length},
+      {questions:items,records})
     get('count').textContent = count+' / '+items.length
     get('ratings').hidden = !rated.length
     get('ratings').textContent = '主观题自评　'+ratings.map(label=>

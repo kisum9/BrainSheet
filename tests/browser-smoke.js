@@ -63,9 +63,9 @@
     click('#profile-toggle')
     const expandedProgress = one('#profile-chart')
     const canScroll = expandedProgress.scrollHeight > expandedProgress.clientHeight
-    const nineVisible = document.querySelectorAll('#profile .profile-topic').length === 9
+    const allVisible = document.querySelectorAll('#profile .profile-topic').length === 10
     click('#profile-toggle')
-    check(nineVisible && canScroll && document.querySelectorAll('#profile .profile-topic').length === 3,
+    check(allVisible && canScroll && document.querySelectorAll('#profile .profile-topic').length === 3,
       '章节进度展开滑动与收起')
     click('#guide-all')
     check(one('#guide-dialog').open &&
